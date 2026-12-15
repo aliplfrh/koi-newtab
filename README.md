@@ -1,97 +1,50 @@
+<div align="center">
+
 # Koi New Tab
 
-A calm, minimal New Tab page for [Helium](https://helium.computer): a dark pond of drifting ASCII koi, lily pads, a quiet greeting, and a small search box with your favorite shortcuts.
+A quiet ASCII pond for [Helium](https://helium.computer), with your name and your shortcuts.
 
-No tracking, no analytics, and no network requests on load. It is plain HTML, CSS, and JavaScript, and it runs offline from a local file.
+<img src="showcase.gif" alt="Animated koi swimming around a greeting, search bar and shortcut icons in Helium" width="920">
 
-## Showcase
+### [↓ Download Koi for Windows](https://github.com/aliplfrh/koi-newtab/releases/latest/download/Koi.exe)
 
-![Koi New Tab in Helium](showcase.gif)
+Windows 10 & 11 · No coding · No browser extension
 
-## What you get
+</div>
 
-- A live ASCII koi pond drawn on a canvas.
-- A greeting that changes every time you open a new tab, with a shared deck so it does not repeat back to back.
-- A minimal search box (Brave Search by default).
-- Small, text-free shortcut icons under the search box.
-- A pause button for the animation, plus reduced-motion support.
-- Click the pond to make ripples.
+## Set up in Helium
 
-## Use it in Helium
+1. **Open `Koi.exe`.** Koi finds your Helium name and saved shortcuts. If you have multiple profiles, pick one.
+2. **Click “Copy settings address”.** Paste it into Helium’s address bar and press **Enter**.
+3. **Go back to Koi and click “Copy page address”.** Paste it into the **Custom New Tab Page** box in Helium.
+4. **Select Enabled → Relaunch.** Open a new tab with **Ctrl + T**. Your pond is ready.
 
-### 1. Get the files
-
-Download the ZIP from GitHub (**Code → Download ZIP**) and unpack it, or clone the repo:
-
-```sh
-git clone https://github.com/aliplfrh/koi-newtab.git
-```
-
-### 2. Put the folder somewhere permanent
-
-Move the folder somewhere you will not delete by accident, for example:
-
-- Windows: `C:\Users\<you>\AppData\Local\imput\Helium\Koi`
-- macOS / Linux: `~/Helium/Koi` (any folder works)
-
-Do not leave it in Downloads: Helium will keep pointing at this path.
-
-### 3. Point Helium at the page
-
-1. Open Helium and go to `chrome://flags/#custom-ntp`.
-2. In the **Custom New Tab Page** field, paste the full file URL of `index.html`:
-
-   ```
-   file:///C:/Users/you/AppData/Local/imput/Helium/Koi/index.html
-   ```
-
-   Notes for the path:
-   - Use forward slashes `/`, not backslashes `\`.
-   - Replace spaces with `%20`.
-   - On Linux and macOS, file names are case-sensitive.
-
-3. Set the dropdown to **Enabled**.
-4. Click **Relaunch**.
-
-### 4. Open a new tab
-
-Press **Ctrl + T** (or **Cmd + T** on macOS). The koi pond should appear.
-
-The flag also applies in private windows, unless you set it to a `chrome://` page.
-
-### Updating or turning it off
-
-- **Update:** replace the files in the same folder. New tabs pick up the change; no relaunch needed.
-- **Change shortcuts or your name:** edit the files, then open a new tab.
-- **Turn it off:** set the flag back to **Disabled** (or clear the field) and relaunch Helium.
-- **Moved the folder?** Update the flag value to the new path and relaunch.
-
-### Troubleshooting
-
-- **Blank page:** the path is probably wrong. Check that `index.html` exists at that exact location, that the URL starts with `file:///`, and that spaces are encoded as `%20`.
-- **Still the old page:** relaunch Helium after changing the flag, and make sure no New Tab extension is overriding it.
-- **No koi visible:** the animation may be paused. Click the pause/play button in the bottom-right corner.
+> **Already using Koi?** Open the new `Koi.exe`, then open a new tab. If you installed the old version somewhere else, follow steps 2–4 once.
 
 ## Make it yours
 
-- **Your name:** open `pond.js` and change `const NAME = 'aliplfrh';` near the top.
-- **Shortcuts:** edit the `<nav>` links in `index.html`, and drop your own icons in `icons/`.
-- **Search engine:** change the form `action` in `index.html`.
-- **Pond feel:** fish, lily pads, and ripples are tuned in `pond.js` in the `fish(...)` and `lily(...)` calls.
+**Changed your name or shortcuts?** Koi refreshes them while the app is open. You can close it and keep using your pond. Open it again whenever you want to sync.
 
-## Files
+**Try the water.** Click anywhere in the pond to make ripples. Use the bottom-right button to pause the fish.
 
-```
-index.html    layout, styles, search box, shortcut links
-pond.js       koi animation, ripples, greetings, pause control
-icons/        shortcut favicons
-showcase.gif  the demo above
-```
+<details>
+<summary><b>What does Koi import?</b></summary>
 
-## Privacy
+Koi copies your selected profile’s display name, saved web shortcuts and cached icons into a local page. It doesn't upload them. Missing icons show a globe, and an empty shortcut list stays empty. Searches go to Brave Search when you submit them.
 
-The page makes no network requests on load. A request only happens when you submit a search, and it goes to the search engine you configured. The last greeting is stored in `localStorage` so it does not repeat across tabs.
+Helium uses one custom page across profiles, including private windows. They all show the profile you picked.
+</details>
 
-## Notes
+<details>
+<summary><b>Missing shortcuts or want to go back?</b></summary>
 
-The shortcut icons are the favicons of the sites in the author's own setup. They are trademarks of their respective owners and are included only as personal shortcuts. Replace them with your own.
+Open `chrome://flags/#custom-ntp`, select **Disabled** and click **Relaunch**. That restores Helium’s original new tab. To change your shortcuts, edit them there, reopen Koi and repeat steps 2–4.
+</details>
+
+<details>
+<summary><b>macOS, Linux or running from source</b></summary>
+
+[Download the source ZIP](https://github.com/aliplfrh/koi-newtab/archive/refs/heads/main.zip), extract it, and run `koi.py` with Python 3.10+ and Tkinter. Follow steps 2–4 above. On Mac, open a tab with **⌘ + T**.
+
+If Koi can't find Helium, open `chrome://version` and choose the folder listed under **Profile Path**. Opening the plain `index.html` directly gives you a generic pond without importing a profile.
+</details>

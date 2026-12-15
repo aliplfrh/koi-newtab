@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; form-action https://search.brave.com; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; form-action https://search.brave.com; base-uri 'none'">
   <title>New Tab</title>
   <style>
     * { box-sizing: border-box }
@@ -13,7 +13,7 @@
     canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1 }
     main { width: min(780px, 88vw); text-align: center; margin-bottom: 2vh }
     h1 { font: 400 clamp(26px, 2.45vw, 38px)/1.22 Georgia, serif; letter-spacing: -.028em;
-      margin: 0 0 24px; text-wrap: balance; text-shadow: 0 1px 8px #191919 }
+      margin: 0 0 24px; text-wrap: balance; overflow-wrap: anywhere; text-shadow: 0 1px 8px #191919 }
     form { position: relative; width: min(404px, 82vw); margin-inline: auto; border-radius: 100px;
       background: #242423eb; color: #afaea9; box-shadow: inset 0 0 0 1px #ffffff0c;
       transition: background .18s, box-shadow .18s }
@@ -28,7 +28,8 @@
     form button { position: absolute; inset: 3px 5px auto auto; border-radius: 50% }
     input:placeholder-shown + button { visibility: hidden }
     nav { display: flex; justify-content: center; flex-wrap: wrap; margin: 17px auto 0; gap: clamp(3px, 1.4vw, 14px) }
-    nav a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+    nav:empty { display: none }
+    nav a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #d4d7cf;
       transition: background .15s, transform .15s }
     nav img { width: 23px; height: 23px; object-fit: contain }
     nav a:hover, nav a:focus-visible { background: #ffffff0c }
@@ -45,6 +46,7 @@
     #motion:hover, #motion:focus-visible { background: #272726; color: #eee }
     @media (forced-colors: active) { input:focus { outline: auto } }
   </style>
+  <script type="application/json" id="profile">{}</script>
   <script src="pond.js" defer></script>
 </head>
 <body>
@@ -56,13 +58,10 @@
       <button aria-label="Search" type="submit"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
       <span class="hint" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>Search</span>
     </form>
-    <nav aria-label="Shortcuts">
-      <a href="https://youtube.com/"><img src="icons/youtube.png" alt="YouTube"></a>
-      <a href="https://qmk.top/"><img src="icons/qmk.png" alt="QMK"></a>
-      <a href="https://claude.com/"><img src="icons/claude.png" alt="Claude"></a>
-      <a href="https://gemini.google.com/app"><img src="icons/gemini.png" alt="Gemini"></a>
-      <a href="https://mail.google.com/mail/u/0/#inbox"><img src="icons/gmail.png" alt="Gmail"></a>
-    </nav>
+    <nav aria-label="Shortcuts"></nav>
+    <template id="globe">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/></svg>
+    </template>
   </main>
   <button id="motion" type="button" aria-label="Pause animation">
     <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12m6-12v12"/></svg>

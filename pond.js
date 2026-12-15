@@ -1,7 +1,28 @@
 'use strict';
 
-// Change this to your own name or handle for your copy of the pond.
-const NAME = 'aliplfrh';
+const profile = JSON.parse(document.querySelector('#profile').textContent);
+const NAME = profile.name || 'friend';
+const shortcuts = document.querySelector('nav');
+for (const link of profile.links || []) {
+  if (!URL.canParse(link.url)) continue;
+  const url = new URL(link.url);
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) continue;
+  const anchor = document.createElement('a');
+  anchor.href = url.href;
+  anchor.title = link.title || url.hostname;
+  anchor.setAttribute('aria-label', anchor.title);
+  const fallback = () => anchor.replaceChildren(document.querySelector('#globe').content.cloneNode(true));
+  if (link.icon) {
+    const image = new Image();
+    image.alt = '';
+    image.onerror = fallback;
+    image.src = `data:image/png;base64,${link.icon}`;
+    anchor.append(image);
+  } else {
+    fallback();
+  }
+  shortcuts.append(anchor);
+}
 
 function greetings(hour) {
   const timely = hour < 5 ? [
@@ -58,21 +79,25 @@ function greetings(hour) {
 }
 
 function greet() {
-  const lines = greetings(new Date().getHours());
+  const hour = new Date().getHours();
+  const lines = greetings(hour);
   const pick = pool => pool[Math.floor(Math.random() * pool.length)];
-  let next;
+  // Store only line IDs, so changing a profile never leaves old names in the deck.
+  const period = hour < 5 ? 'late' : hour < 12 ? 'am' : hour < 18 ? 'pm' : 'eve';
+  const ids = lines.map((_, i) => i < 4 ? `${period}-${i}` : String(i));
+  let next = 0;
   try {
-    // Keep a shared deck across tabs. Don't repeat the last card at a reshuffle.
-    const seen = JSON.parse(localStorage.getItem('hello') || '[]');
-    const remaining = lines.filter(line => !seen.includes(line));
-    if (!seen.length) next = lines[4];
-    else if (seen.length === 1 && seen[0] === lines[4]) next = lines[0];
-    else next = pick(remaining.length ? remaining : lines.filter(line => line !== seen.at(-1)));
-    localStorage.setItem('hello', JSON.stringify(remaining.length ? [...seen, next] : [next]));
+    const saved = JSON.parse(localStorage.getItem('hello') || '[]');
+    const seen = Array.isArray(saved) ? saved.filter(id => ids.includes(id)) : [];
+    const remaining = ids.filter(id => !seen.includes(id));
+    if (seen.length) {
+      next = ids.indexOf(pick(remaining.length ? remaining : ids.filter(id => id !== seen.at(-1))));
+    }
+    localStorage.setItem('hello', JSON.stringify(remaining.length ? [...seen, ids[next]] : [ids[next]]));
   } catch {
-    next = pick(lines);
+    next = Math.floor(Math.random() * lines.length);
   }
-  document.querySelector('h1').textContent = next;
+  document.querySelector('h1').textContent = lines[next];
 }
 if (navigator.locks) navigator.locks.request('koi-greeting', greet).catch(greet);
 else greet();
