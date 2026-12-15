@@ -1,0 +1,280 @@
+'use strict';
+
+// Change this to your own name or handle for your copy of the pond.
+const NAME = 'aliplfrh';
+
+function greetings(hour) {
+  const timely = hour < 5 ? [
+    `Still up, ${NAME}? So are the koi.`,
+    `Welcome to the night shift, ${NAME}.`,
+    'One last tab? Pinky promise?',
+    'The pond is yours tonight.',
+  ] : hour < 12 ? [
+    `Good morning, ${NAME}.`,
+    'The early bird gets the good Wi-Fi.',
+    `Morning, ${NAME}. Did you sleep well?`,
+    'What’s on the breakfast playlist?',
+  ] : hour < 18 ? [
+    `Good afternoon, ${NAME}.`,
+    `Iced coffee time, ${NAME}?`,
+    'A little afternoon side quest?',
+    'The koi voted for a snack break.',
+  ] : [
+    `Good evening, ${NAME}.`,
+    'What are we watching tonight?',
+    `The koi saved you a seat, ${NAME}.`,
+    'Cozy playlist or chaotic stream?',
+  ];
+  return [...timely,
+    `Feel like watching OhnePixel, ${NAME}?`,
+    'Psst. Is OhnePixel live?',
+    `A little hobby time, ${NAME}?`,
+    'The koi think your inventory is a W.',
+    'That gold one’s a rare drop.',
+    `${NAME}, you’re a W in my chat.`,
+    'What’s the side quest today?',
+    `You’ve got this, ${NAME}.`,
+    'The fish are rooting for you.',
+    `Hey, ${NAME}. Glad you’re here.`,
+    'What song are we playing on repeat?',
+    'Put on that song you love.',
+    'What if it goes really well?',
+    `${NAME}, what made you smile today?`,
+    'Tiny wins count too.',
+    'Take a breath. Watch a fish.',
+    'The koi said hi. All three of them.',
+    'That one’s been following you.',
+    'You’re the pond’s favorite human.',
+    'What should we name the gold one?',
+    'Fancy a tiny internet adventure?',
+    `Which rabbit hole today, ${NAME}?`,
+    'One tab closer to figuring it out.',
+    `Are we cooking, ${NAME}?`,
+    'Your snack is probably ready.',
+    `Hey, ${NAME}. Unclench that jaw.`,
+    'You deserve the good headphones.',
+    'What’s something fun we could learn?',
+  ];
+}
+
+function greet() {
+  const lines = greetings(new Date().getHours());
+  const pick = pool => pool[Math.floor(Math.random() * pool.length)];
+  let next;
+  try {
+    // Keep a shared deck across tabs. Don't repeat the last card at a reshuffle.
+    const seen = JSON.parse(localStorage.getItem('hello') || '[]');
+    const remaining = lines.filter(line => !seen.includes(line));
+    if (!seen.length) next = lines[4];
+    else if (seen.length === 1 && seen[0] === lines[4]) next = lines[0];
+    else next = pick(remaining.length ? remaining : lines.filter(line => line !== seen.at(-1)));
+    localStorage.setItem('hello', JSON.stringify(remaining.length ? [...seen, next] : [next]));
+  } catch {
+    next = pick(lines);
+  }
+  document.querySelector('h1').textContent = next;
+}
+if (navigator.locks) navigator.locks.request('koi-greeting', greet).catch(greet);
+else greet();
+document.querySelector('form').addEventListener('submit', event => {
+  const input = event.currentTarget.elements.q;
+  input.value = input.value.trim();
+  if (!input.value) event.preventDefault();
+});
+
+const canvas = document.querySelector('canvas');
+const ctx = canvas.getContext('2d');
+const {sin, cos, abs, hypot, atan2, PI, min, max, round} = Math;
+const tau = 2 * PI;
+let width, height, dx, dy, unit;
+let time = 0;
+const clamp = x => max(0, min(1, x));
+const noise = (x,y) => {
+  const n = sin(x * 73.23 + y * 17.17) * 4327.22;
+  return n - Math.floor(n);
+};
+
+// Each character stays upright on the water's grid, even around a moving bend.
+function glyph(x, y, char, color, opacity) {
+  ctx.globalAlpha = clamp(opacity);
+  ctx.fillStyle = color;
+  ctx.fillText(char, x, y);
+}
+
+function grid(cx, cy, rx, ry, draw) {
+  const right = min(width, cx + rx), bottom = min(height, cy + ry);
+  for (let y = max(0, round((cy - ry) / dy)) * dy; y <= bottom; y += dy) {
+    for (let x = max(0, round((cx - rx) / dx)) * dx; x <= right; x += dx) {
+      draw(x, y, x - cx, y - cy);
+    }
+  }
+}
+
+const ripples = [];
+function water() {
+  for (let i = 0; i < 37; i++) {
+    const x = width * noise(i, 5) + 19 * sin(i + time * .23);
+    const y = height * noise(7, i);
+    const size = 4 + round(12 * noise(4, i));
+    for (let row = 0; row < 4; row++) {
+      const wave = sin(time * .63 + row * .76 + i);
+      glyph(x + wave * 15, y + dy * row, '_'.repeat(size - row), '#a4a392', .028 + wave * .019);
+    }
+  }
+  for (const ring of ripples) {
+    const t = time - ring.start;
+    const r = (1 - Math.exp(-t * 1.4)) * unit * .52;
+    grid(ring.x, ring.y, r + dx, r + dy, (x, y, u, v) => {
+      const d = abs(hypot(u, v * 1.3) - r);
+      if (d < dy * .58) glyph(x, y, abs(v) > abs(u) * .5 ? '-' : '.', '#dedbd2', .38 * (1 - t / 2) * (1 - d / dy));
+    });
+  }
+  while (ripples.length && time - ripples[0].start > 2) ripples.shift();
+}
+
+function lily(px, py, size, angle, flower) {
+  const cx = px * width + 5 * sin(time * .29 + angle);
+  const cy = py * height + 3 * cos(time * .35 + angle);
+  const r = unit * size;
+  grid(cx, cy, r * 1.1, r, (x, y, u, v) => {
+    const a = atan2(v * 1.08, u);
+    const d = hypot(u, v * 1.08) / r + .025 * cos(5*a) + .012 * sin(13*a);
+    if (d > 1 || cos(a - angle) > .979 + d * .008) return;
+    const rim = d > .939;
+    const vein = abs(sin((a - angle) * 8 + .46 * d)) < .17;
+    const glint = .5 + .5 * cos(a + 2.5);
+    const symbol = rim ? 'o' : vein ? '+' : '.,:-=+o%O'[round((.5 + .5*cos(6*a+d))*glint*6 + 2*noise(x,y))];
+    glyph(x, y, symbol, rim ? '#9bb17e' : '#709265', (rim ? .27 : vein ? .21 : .13) + glint * .20);
+  });
+  if (!flower) return;
+  grid(cx + r * .28, cy + r * .26, r * .39, r * .36, (x, y, u, v) => {
+    const a = atan2(v, u), d = hypot(u, v * 1.16) / r;
+    if (d < .09) glyph(x, y, '@', '#f8d97e', .95);
+    else if (d < .25 + .096 * cos(8 * a)) glyph(x, y, d < .2 ? 'O' : 'o', d < .2 ? '#f6eafa' : '#c094eb', 1.19 - 2*d);
+    else if (d < .24 + .075 * sin(9 * a)) glyph(x, y, '+', '#966fba', .63);
+  });
+}
+
+const colors = ['#f05a39', '#eaae43', '#d44127'];
+function fish(kind, phase, rate, size, orbit) {
+  const a = phase + time * rate;
+  const rx = width * orbit, ry = height * (orbit - .032);
+  const cx = width / 2 + rx * cos(a);
+  const cy = height / 2 + ry * sin(a);
+  const length = unit * size;
+  const direction = atan2(ry * cos(a) * rate, -rx * sin(a) * rate);
+  const c = cos(direction), s = sin(direction);
+  const beat = time * (2.55 + kind * .22) + phase;
+  const depth = .81 + .15 * cos(a * 3 + kind);
+  const reachX = length * (.68 * abs(c) + .29 * abs(s));
+  const reachY = length * (.68 * abs(s) + .29 * abs(c));
+  grid(cx, cy, reachX, reachY, (x, y, u, v) => {
+    // t runs from nose to tail. The amplitude grows towards the tail.
+    const t = .36 - (u * c + v * s) / length;
+    if (t < 0 || t > 1.03) return;
+    const bend = .15 * t * t * sin(beat - 6.1*t) + .012 * cos(beat - 4*t);
+    const side = (v * c - u * s) / length - bend;
+    const b = abs(side);
+    const grain = noise(round(t * 60), round(side * 43));
+    const alpha = depth * (.72 + .28 * grain);
+    const fin = side > 0 ? '/' : '\\';
+    if (t >= .75) {
+      const f = (t - .75) / .25;
+      const spread = .019 + .116 * f;
+      if (b < spread && f < .68 + .35 * b / spread && b > (f - .59) * .17) {
+        glyph(x, y, grain < .2 ? '|' : fin, kind === 1 ? '#eabe75' : '#d9d5c9', alpha * (.63 - .27 * f));
+      }
+      return;
+    }
+    const p = t / .75;
+    const half = .021 + .124 * Math.sqrt(4*p*(1-p)) * (1-p) ** .86;
+    const edge = b / half;
+    if (edge > 1) {
+      const wing = (t - .19) / .216;
+      if (wing > 0 && wing < 1 && b < half + .104 * sin(wing * PI) ** .65 &&
+          b > half + .125 * max(0, wing - .46)) {
+        glyph(x, y, grain < .22 ? '|' : fin, '#dad6c6', alpha * (.53 - .2 * wing));
+      } else if (t > .48 && t < .61 && b < half + .04 * sin((t - .48) * 24)) {
+        glyph(x, y, fin, '#ded8bf', alpha * .4);
+      }
+      return;
+    }
+    if (hypot(t - .076, b - .065) < .016) {
+      glyph(x, y, '@', '#121212', 1);
+      return;
+    }
+    const spots = sin(t*31 + kind*7 + sin(side*35)*1.4) + .54*cos(t*60 - side*29) + .26*sin(side*70 + t*24);
+    const red = kind !== 1 && (spots > .08 + edge*.45 || hypot(t - .097, side) < .056);
+    const dark = kind === 2 && !red && spots < -.21;
+    const color = kind === 1 || red ? colors[kind] : dark ? '#787775' : '#e2ddd1';
+    const light = 1 - .36 * edge - .14 * t;
+    const scale = 'o0O%#@'[round(clamp(.7 * grain + light - .69) * 5)];
+    glyph(x, y, scale, color, alpha * light * (red ? 1.19 : 1));
+  });
+}
+
+function paint() {
+  ctx.clearRect(0, 0, width, height);
+  water();
+  fish(0, .45, -.147, 1.06, .37);
+  fish(1, 4.02, .13, .85, .396);
+  fish(2, 2.64, -.122, .82, .405);
+  lily(.43, .13, .277, -1.55, true);
+  lily(.105, .46, .208, -.98, true);
+  lily(.72, .854, .306, -2.26, false);
+}
+
+function resize() {
+  width = innerWidth;
+  height = innerHeight;
+  const ratio = min(devicePixelRatio, 2);
+  canvas.width = round(width * ratio);
+  canvas.height = round(height * ratio);
+  ctx.scale(ratio, ratio);
+  unit = min(width * .31, height * .39, max(165, width * .222));
+  dx = max(3.5, unit / 58);
+  dy = dx * 1.55;
+  ctx.font = `${dx * 1.78}px Consolas, monospace`;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+  paint();
+}
+
+const motion = document.querySelector('#motion');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let paused = reduced.matches;
+let frame, previous;
+function tick(now) {
+  if (now - previous >= 1000 / 24 - 1) {
+    time += min(.1, (now - previous) / 1000);
+    previous = now;
+    paint();
+  }
+  frame = requestAnimationFrame(tick);
+}
+function playback() {
+  cancelAnimationFrame(frame);
+  motion.title = paused ? 'Play animation' : 'Pause animation';
+  motion.setAttribute('aria-label', motion.title);
+  motion.querySelector('path').setAttribute('d', paused ? 'M7 5l11 7-11 7z' : 'M9 6v12m6-12v12');
+  if (!paused && !document.hidden) {
+    previous = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+}
+motion.addEventListener('click', () => {
+  paused = !paused;
+  try { localStorage.setItem('still', String(paused)); } catch { /* Storage is optional. */ }
+  playback();
+});
+reduced.addEventListener('change', () => { paused = reduced.matches; playback(); });
+document.addEventListener('visibilitychange', playback);
+window.addEventListener('resize', resize);
+window.addEventListener('pointerdown', event => {
+  if (paused || event.target.closest('main,button') || event.button !== 0) return;
+  if (ripples.length >= 4) ripples.shift();
+  ripples.push({x: event.clientX, y: event.clientY, start: time});
+});
+try { paused ||= localStorage.getItem('still') === 'true'; } catch { /* Private window. */ }
+resize();
+playback();

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; form-action https://search.brave.com; base-uri 'none'">
+  <title>New Tab</title>
+  <style>
+    * { box-sizing: border-box }
+    :root { color-scheme: dark; background: #191919; color: #f4f0e9 }
+    body { margin: 0; min-height: 100dvh; display: grid; place-items: center; font: 15px 'Segoe UI', sans-serif }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1 }
+    main { width: min(780px, 88vw); text-align: center; margin-bottom: 2vh }
+    h1 { font: 400 clamp(26px, 2.45vw, 38px)/1.22 Georgia, serif; letter-spacing: -.028em;
+      margin: 0 0 24px; text-wrap: balance; text-shadow: 0 1px 8px #191919 }
+    form { position: relative; width: min(404px, 82vw); margin-inline: auto; border-radius: 100px;
+      background: #242423eb; color: #afaea9; box-shadow: inset 0 0 0 1px #ffffff0c;
+      transition: background .18s, box-shadow .18s }
+    form:hover { background: #2a2a29 }
+    form:focus-within { background: #252524; box-shadow: inset 0 0 0 1px #898579 }
+    input { width: 100%; height: 46px; border-radius: inherit; background: transparent; color: #f5f3ef;
+      font: inherit; border: 0; padding: 0 46px 0 21px; outline: none }
+    input::-webkit-search-cancel-button { display: none }
+    .hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      gap: 9px; pointer-events: none; font-size: 14px }
+    input:focus ~ .hint, input:not(:placeholder-shown) ~ .hint { visibility: hidden }
+    form button { position: absolute; inset: 3px 5px auto auto; border-radius: 50% }
+    input:placeholder-shown + button { visibility: hidden }
+    nav { display: flex; justify-content: center; flex-wrap: wrap; margin: 17px auto 0; gap: clamp(3px, 1.4vw, 14px) }
+    nav a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+      transition: background .15s, transform .15s }
+    nav img { width: 23px; height: 23px; object-fit: contain }
+    nav a:hover, nav a:focus-visible { background: #ffffff0c }
+    @media (prefers-reduced-motion: no-preference) {
+      nav a:hover { transform: translateY(-2px) }
+      nav a:active { transform: scale(.94) }
+    }
+    button { border: 0; cursor: pointer; display: grid; place-items: center; width: 40px; height: 40px;
+      background: transparent; color: inherit; border-radius: 9px; transition: background .16s, color .16s }
+    button:focus-visible, nav a:focus-visible { outline: 2px solid #e9e0ce; outline-offset: 2px }
+    button:hover { color: #ece8df }
+    svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none }
+    #motion { position: fixed; bottom: 14px; right: 14px; border-radius: 50%; background: transparent; color: #858580 }
+    #motion:hover, #motion:focus-visible { background: #272726; color: #eee }
+    @media (forced-colors: active) { input:focus { outline: auto } }
+  </style>
+  <script src="pond.js" defer></script>
+</head>
+<body>
+  <canvas aria-hidden="true"></canvas>
+  <main>
+    <h1></h1>
+    <form action="https://search.brave.com/search" role="search" autocomplete="off">
+      <input aria-label="Search the web with Brave" name="q" placeholder=" " type="search" required maxlength="2000" spellcheck="false">
+      <button aria-label="Search" type="submit"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+      <span class="hint" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>Search</span>
+    </form>
+    <nav aria-label="Shortcuts">
+      <a href="https://youtube.com/"><img src="icons/youtube.png" alt="YouTube"></a>
+      <a href="https://qmk.top/"><img src="icons/qmk.png" alt="QMK"></a>
+      <a href="https://claude.com/"><img src="icons/claude.png" alt="Claude"></a>
+      <a href="https://gemini.google.com/app"><img src="icons/gemini.png" alt="Gemini"></a>
+      <a href="https://mail.google.com/mail/u/0/#inbox"><img src="icons/gmail.png" alt="Gmail"></a>
+    </nav>
+  </main>
+  <button id="motion" type="button" aria-label="Pause animation">
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12m6-12v12"/></svg>
+  </button>
+</body>
+</html>
