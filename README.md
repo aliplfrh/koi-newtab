@@ -17,7 +17,7 @@ Windows 10 & 11 · No coding · No browser extension
 <p align="center">
   <img src="tutorial.gif" width="920" alt="Copy the settings address from Koi, open it in Helium, then paste the page address into Custom New Tab Page and select Enabled.">
   <br>
-  <a href="https://github.com/aliplfrh/koi-newtab/releases/download/v1.0.0/Koi-Tutorial.mp4">Download the 19-second tutorial · 1080p MP4</a>
+  <a href="https://github.com/aliplfrh/koi-newtab/releases/download/v1.0.0/Koi-Tutorial.mp4">
 </p>
 
 1. **Open `Koi.exe`.** Koi finds your Helium name and saved shortcuts. If you have multiple profiles, pick one.
