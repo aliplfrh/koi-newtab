@@ -48,21 +48,33 @@ Yes. [Download the ZIP](https://github.com/aliplfrh/koi-newtab/archive/refs/head
 <details>
 <summary><b>What does Koi read, and does anything leave my computer?</b></summary>
 
-Koi reads Helium’s profile settings and icon cache. It saves your selected display name, shortcut titles, web addresses and icons locally. It doesn’t upload them or read your saved passwords. Searches go to Brave Search when you submit them.
+Koi reads Helium’s profile settings, bookmarks and icon cache. It saves your selected display name, shortcut titles, web addresses and icons locally. It doesn’t upload them or read your saved passwords. Searches go to the search provider set in Helium (Brave Search if none is set).
 
 Helium uses one custom page across profiles, including private windows. They all show the profile you picked.
 </details>
 
 <details>
+<summary><b>How do I change the greeting?</b></summary>
+
+Click the sliders button next to the pause button in the bottom-right corner. You can cycle through the full greeting deck, show only the time of day (“Good morning.”, “Good afternoon.”…), or write your own lines, one per message. Use `{name}` wherever your profile name should appear. Your choice is saved in Helium, so it survives reopening Koi.
+</details>
+
+<details>
+<summary><b>How do I change the search provider?</b></summary>
+
+Koi uses your Helium default search provider automatically. Change it in Helium’s Settings under **Search engine**, then open a new tab. If you switched Helium profiles, reopen Koi and pick the profile again.
+</details>
+
+<details>
 <summary><b>Do I need to keep Koi open?</b></summary>
 
-No. The pond keeps working after you close Koi. While the app is open, it checks for changes every five seconds. If you change your name or shortcuts later, reopen Koi and open a new tab.
+No. The pond keeps working after you close Koi. While the app is open, it checks for changes every five seconds. If you change your name, shortcuts, bookmarks or search provider later, open a new tab (or reopen Koi if it was closed).
 </details>
 
 <details>
 <summary><b>How do I edit my shortcuts or restore Helium’s original new tab?</b></summary>
 
-Open `chrome://flags/#custom-ntp`, select **Disabled** and click **Relaunch**. To change your shortcuts, edit them on Helium’s original new tab, reopen Koi and repeat steps 2–4. Koi shows a globe when Helium has no saved icon for a site.
+Open `chrome://flags/#custom-ntp`, select **Disabled** and click **Relaunch** to restore Helium’s original new tab. To change the icons in the middle, edit your Helium shortcuts on its new tab, or add bookmarks to the bookmark bar (Koi includes its first folder level too). While Koi is open it picks up the changes within five seconds; otherwise reopen Koi and open a new tab. Koi shows a globe when Helium has no saved icon for a site.
 </details>
 
 <details>
