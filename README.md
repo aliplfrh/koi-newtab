@@ -27,7 +27,7 @@ Windows 10 & 11 · No coding · No browser extension
 
 > **Already using Koi?** Open the new `Koi.exe`, then open a new tab. If you installed the old version somewhere else, follow steps 2–4 once.
 
-**Try the water.** Click the pond to make ripples. Use the bottom-right button to pause the fish.
+**Try the water.** Click the pond to make ripples. The bottom-right buttons pause the fish and open your greeting settings.
 
 ## FAQ
 
@@ -56,13 +56,54 @@ Helium uses one custom page across profiles, including private windows. They all
 <details>
 <summary><b>How do I change the greeting?</b></summary>
 
-Click the sliders button next to the pause button in the bottom-right corner. You can cycle through the full greeting deck, show only the time of day (“Good morning.”, “Good afternoon.”…), or write your own lines, one per message. Use `{name}` wherever your profile name should appear. Your choice is saved in Helium, so it survives reopening Koi.
+1. Open a new tab and click the **sliders** button next to the pause button in the bottom-right corner.
+2. Pick one:
+   - **Rotate through the greeting deck** — the full greeting deck that changes over time.
+   - **Just the time of day** — only “Good morning.”, “Good afternoon.” or “Good evening.”.
+   - **My own lines** — your own messages, one per line. Type `{name}` wherever your profile name should appear.
+3. Click **Save**. Your choice is stored in Helium, so it stays after reopening Koi or updating it.
+</details>
+
+<details>
+<summary><b>My greeting only says “Good morning” or is blank. What happened?</b></summary>
+
+If every line in the greeting deck was deleted or edited away, older versions of Koi could show an empty heading or fall back to the time of day. Koi now shows a time-of-day line (“Good morning.”, “Good afternoon.” or “Good evening.”) instead of leaving the heading blank. Click the sliders button and pick a greeting mode to change it back. You don’t need to edit `pond.js`.
 </details>
 
 <details>
 <summary><b>How do I change the search provider?</b></summary>
 
-Koi uses your Helium default search provider automatically. Change it in Helium’s Settings under **Search engine**, then open a new tab. If you switched Helium profiles, reopen Koi and pick the profile again.
+Koi automatically uses your Helium default search provider, so there is no separate Koi setting.
+
+1. In Helium, open **Settings → Search engine**.
+2. Choose your default provider.
+3. Open a new tab and search as usual.
+
+If Koi can’t read the provider from Helium’s profile, or it isn’t an HTTPS provider, it safely uses Brave Search.
+</details>
+
+<details>
+<summary><b>How do I add a bookmark or shortcut in the middle of the pond?</b></summary>
+
+- **Shortcuts:** On Helium’s new tab, add or edit them like you normally do. Koi shows them first, in your order.
+- **Bookmarks:** Add sites to your Helium bookmark bar. Koi shows bookmark-bar bookmarks and one folder level inside it after your shortcuts. Duplicate links are skipped and extra bookmarks are capped at 12 icons, without hiding shortcuts you already have. Koi shows a globe when Helium has no saved icon for a site.
+
+While Koi is open it checks for changes every five seconds. If Koi is closed, reopen `Koi.exe` and open a new tab.
+</details>
+
+<details>
+<summary><b>I added or changed bookmarks, but Koi still shows the old ones. What do I do?</b></summary>
+
+- If `Koi.exe` is open, wait about five seconds and check again.
+- If it isn’t open, open **Koi.exe**, then open a new tab in Helium.
+- Downloading a newer `Koi.exe` doesn’t update the page by itself — run the newly downloaded `Koi.exe` once. It replaces the installed page and picks up your current bookmarks.
+- If you installed an older copy in another folder, follow setup steps 2–4 once.
+</details>
+
+<details>
+<summary><b>Why are the fish not moving?</b></summary>
+
+Click the **play** button in the bottom-right corner. If it keeps starting paused every time you open a new tab, Windows animation effects are probably turned off — Helium tells Koi to respect that setting. In Windows, open **Settings → Accessibility → Visual effects** and turn on **Animation effects**.
 </details>
 
 <details>
@@ -72,9 +113,9 @@ No. The pond keeps working after you close Koi. While the app is open, it checks
 </details>
 
 <details>
-<summary><b>How do I edit my shortcuts or restore Helium’s original new tab?</b></summary>
+<summary><b>How do I restore Helium’s original new tab?</b></summary>
 
-Open `chrome://flags/#custom-ntp`, select **Disabled** and click **Relaunch** to restore Helium’s original new tab. To change the icons in the middle, edit your Helium shortcuts on its new tab, or add bookmarks to the bookmark bar (Koi includes its first folder level too). While Koi is open it picks up the changes within five seconds; otherwise reopen Koi and open a new tab. Koi shows a globe when Helium has no saved icon for a site.
+Open `chrome://flags/#custom-ntp`, select **Disabled** and click **Relaunch**.
 </details>
 
 <details>
