@@ -15,6 +15,10 @@ from urllib.parse import urlsplit
 
 ASSETS = Path(__file__).resolve().parent
 PLACEHOLDER = '<script type="application/json" id="profile">{}</script>'
+SEARCH_FALLBACK = {"name": "Brave Search",
+                   "template": "https://search.brave.com/search?q={searchTerms}"}
+MAX_LINKS = 12
+WATCHED = ("Preferences", "Secure Preferences", "Bookmarks", "Favicons")
 
 
 def helium_root():
@@ -80,25 +84,98 @@ def profile_name(profile, prefs):
     return name.strip() if isinstance(name, str) else ""
 
 
+def read_json(path):
+    try:
+        return json.loads(path.read_bytes())
+    except (OSError, ValueError):
+        return {}
+
+
+def safe_url(url):
+    """Return split parts for a plain http(s) URL, or None."""
+    if (not isinstance(url, str) or len(url) > 2048 or "\\" in url
+            or not url.lower().startswith(("http://", "https://"))):
+        return None
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return None
+    if not parts.hostname or parts.username is not None or parts.password is not None:
+        return None
+    return parts
+
+
+def search_provider(prefs, secure):
+    """Helium's default provider, as a template we can substitute safely."""
+    sources = (
+        prefs.get("default_search_provider_data", {}).get("mirrored_template_url_data"),
+        secure.get("default_search_provider_data", {}).get("template_url_data"),
+    )
+    for data in sources:
+        if not isinstance(data, dict):
+            continue
+        template = data.get("url")
+        if (not isinstance(template, str) or "{searchTerms}" not in template
+                or len(template) > 2048):
+            continue
+        parts = safe_url(template.replace("{searchTerms}", "koi"))
+        if parts is None or parts.scheme != "https":
+            continue
+        name = data.get("short_name")
+        return {"name": name.strip() if isinstance(name, str) and name.strip() else parts.hostname,
+                "template": template}
+    return dict(SEARCH_FALLBACK)
+
+
+def bookmark_links(profile):
+    """Top-level bookmark-bar bookmarks, plus one folder level."""
+    roots = read_json(profile / "Bookmarks").get("roots", {})
+    bar = roots.get("bookmark_bar") if isinstance(roots, dict) else None
+    found = []
+
+    def walk(node, depth):
+        children = node.get("children") if isinstance(node, dict) else None
+        if not isinstance(children, list):
+            return
+        for child in children:
+            if not isinstance(child, dict):
+                continue
+            if child.get("type") == "url":
+                found.append((child.get("name"), child.get("url")))
+            elif child.get("type") == "folder" and depth < 1:
+                walk(child, depth + 1)
+
+    walk(bar, 0)
+    return found
+
+
 def read_profile(profile):
     prefs = json.loads((profile / "Preferences").read_bytes())
-    links = []
-    for item in prefs.get("custom_links", {}).get("list", []):
-        url = item.get("url") if isinstance(item, dict) else None
-        if not isinstance(url, str) or "\\" in url or not url.lower().startswith(("http://", "https://")):
-            continue
-        try:
-            parts = urlsplit(url)
-            if not parts.hostname or parts.username is not None:
-                continue
-        except ValueError:
-            continue
-        title = item.get("title")
-        links.append({"title": title if isinstance(title, str) and title else parts.hostname,
-                      "url": url, "icon": ""})
+    secure = read_json(profile / "Secure Preferences")
+    links, seen = [], set()
+
+    def add(title, url, cap=None):
+        parts = safe_url(url)
+        if parts is None or (cap is not None and len(links) >= cap):
+            return
+        key = (parts.scheme, parts.netloc.lower(), parts.path.rstrip("/"), parts.query)
+        if key in seen:
+            return
+        seen.add(key)
+        links.append({"title": title.strip() if isinstance(title, str) and title.strip()
+                      else parts.hostname, "url": url, "icon": ""})
+
+    custom = prefs.get("custom_links", {}).get("list", [])
+    for item in custom if isinstance(custom, list) else []:
+        if isinstance(item, dict):
+            add(item.get("title"), item.get("url"))
+    # Bookmarks are extra icons; never hide shortcuts the user already curated.
+    for title, url in bookmark_links(profile):
+        add(title, url, MAX_LINKS)
     if links:
         cached_icons(profile, links)
-    return {"name": profile_name(profile, prefs), "links": links}
+    return {"name": profile_name(profile, prefs), "links": links,
+            "search": search_provider(prefs, secure)}
 
 
 def install(data, destination, *, backup=True):
@@ -142,8 +219,18 @@ class ProfileSync:
         self.modified = None
         self.data = None
 
+    @staticmethod
+    def stamp(profile):
+        stamps = []
+        for name in WATCHED:
+            try:
+                stamps.append((profile / name).stat().st_mtime_ns)
+            except OSError:
+                stamps.append(0)
+        return tuple(stamps)
+
     def refresh(self, profile):
-        stamp = (profile / "Preferences").stat().st_mtime_ns
+        stamp = self.stamp(profile)
         if self.profile == profile and self.modified == stamp:
             return False
         data = read_profile(profile)

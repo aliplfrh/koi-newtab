@@ -33,7 +33,9 @@ class ImportTest(unittest.TestCase):
         (default / "Preferences").write_text('{"profile":{"name":"Jane"}}')
         self.assertEqual([p.name for p in discover(self.root)], ["Profile 2", "Default"])
         self.assertEqual(read_profile(default)["name"], "Jane")
-        self.assertEqual(read_profile(self.profile), {"name": "Ana", "links": []})
+        self.assertEqual(read_profile(self.profile)["name"], "Ana")
+        self.assertEqual(read_profile(self.profile)["links"], [])
+        self.assertEqual(read_profile(self.profile)["search"]["name"], "Brave Search")
 
     def test_shortcuts_and_offline_icon_lookup(self):
         links = [{"url": "https://one.test/path#inbox", "title": "One"},
@@ -75,11 +77,12 @@ class ImportTest(unittest.TestCase):
 
     def test_live_refresh(self):
         import os
+        import time
         dest = self.root.parent / "Koi"
         sync = ProfileSync(dest)
         sync.refresh(self.profile)
         self.save("New name", [{"url": "https://added.test/"}])
-        updated = sync.modified + 5_000_000_000
+        updated = time.time_ns() + 5_000_000_000
         os.utime(self.profile / "Preferences", ns=(updated, updated))
         sync.refresh(self.profile)
         html = (dest / "index.html").read_text(encoding="utf-8")

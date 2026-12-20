@@ -24,6 +24,54 @@ for (const link of profile.links || []) {
   shortcuts.append(anchor);
 }
 
+const searchForm = document.querySelector('#search');
+const searchInput = searchForm.elements.q;
+const provider = profile.search && typeof profile.search.template === 'string' ? profile.search : null;
+let searchTemplate = '';
+if (provider) {
+  const template = provider.template;
+  try {
+    const sample = new URL(template.replaceAll('{searchTerms}', 'koi'));
+    const entries = [...sample.searchParams];
+    const slot = entries.findIndex(([, value]) => value === 'koi');
+    const inPath = template.split(/[?#]/)[0].includes('{searchTerms}');
+    if (sample.protocol === 'https:' && sample.hostname && !sample.username && !sample.password) {
+      const label = typeof provider.name === 'string' && provider.name.trim()
+        ? provider.name.trim() : 'your search provider';
+      searchInput.setAttribute('aria-label', `Search the web with ${label}`);
+      if (slot >= 0 && !inPath) {
+        // Submit the provider's own GET form, keeping any extra template params.
+        searchInput.name = entries[slot][0];
+        for (const [index, [key, value]] of entries.entries()) {
+          if (index === slot) continue;
+          const hidden = document.createElement('input');
+          hidden.type = 'hidden';
+          hidden.name = key;
+          hidden.value = value;
+          searchForm.prepend(hidden);
+        }
+        searchForm.action = sample.origin + sample.pathname;
+      } else if (inPath) {
+        // Templates with the query in the path have to be assembled by script.
+        searchTemplate = template;
+        searchForm.action = sample.origin + '/';
+      }
+    }
+  } catch { /* Keep the built-in Brave fallback. */ }
+}
+searchForm.addEventListener('submit', event => {
+  searchInput.value = searchInput.value.trim();
+  if (!searchInput.value || !searchTemplate) {
+    if (!searchInput.value) event.preventDefault();
+    return;
+  }
+  event.preventDefault();
+  try {
+    const url = new URL(searchTemplate.replaceAll('{searchTerms}', encodeURIComponent(searchInput.value)));
+    if (url.protocol === 'https:') location.assign(url.href);
+  } catch { /* Leave the page where it is. */ }
+});
+
 function greetings(hour) {
   const timely = hour < 5 ? [
     `Still up, ${NAME}? So are the koi.`,
@@ -78,14 +126,38 @@ function greetings(hour) {
   ];
 }
 
+function timeGreeting(hour) {
+  return hour < 5 ? 'Good night.' : hour < 12 ? 'Good morning.'
+    : hour < 18 ? 'Good afternoon.' : 'Good evening.';
+}
+
+function greetingSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('greeting') || '{}');
+    const mode = ['rotate', 'plain', 'custom'].includes(saved.mode) ? saved.mode : 'rotate';
+    const lines = Array.isArray(saved.lines)
+      ? saved.lines.filter(line => typeof line === 'string')
+        .map(line => line.trim().slice(0, 160)).filter(Boolean).slice(0, 40)
+      : [];
+    return {mode, lines};
+  } catch {
+    return {mode: 'rotate', lines: []};
+  }
+}
+
 function greet() {
   const hour = new Date().getHours();
-  const lines = greetings(hour);
+  const settings = greetingSettings();
+  const pool = settings.mode === 'plain' ? [timeGreeting(hour)]
+    : settings.mode === 'custom' && settings.lines.length ? settings.lines : greetings(hour);
+  const lines = pool.map(line => String(line).replaceAll('{name}', NAME)
+    .replaceAll('${NAME}', NAME).trim()).filter(Boolean);
+  if (!lines.length) lines.push(timeGreeting(hour));
   const pick = pool => pool[Math.floor(Math.random() * pool.length)];
   // Store only line IDs, so changing a profile never leaves old names in the deck.
   const period = hour < 5 ? 'late' : hour < 12 ? 'am' : hour < 18 ? 'pm' : 'eve';
-  const ids = lines.map((_, i) => i < 4 ? `${period}-${i}` : String(i));
-  let next = 0;
+  const ids = lines.map((_, i) => settings.mode === 'rotate' && i < 4 ? `${period}-${i}` : `${settings.mode}-${i}`);
+  let next = Math.floor(Math.random() * lines.length);
   try {
     const saved = JSON.parse(localStorage.getItem('hello') || '[]');
     const seen = Array.isArray(saved) ? saved.filter(id => ids.includes(id)) : [];
@@ -93,19 +165,43 @@ function greet() {
     if (seen.length) {
       next = ids.indexOf(pick(remaining.length ? remaining : ids.filter(id => id !== seen.at(-1))));
     }
+    if (!Number.isInteger(next) || next < 0 || next >= lines.length) next = 0;
     localStorage.setItem('hello', JSON.stringify(remaining.length ? [...seen, ids[next]] : [ids[next]]));
-  } catch {
-    next = Math.floor(Math.random() * lines.length);
-  }
+  } catch { /* The random pick stands. */ }
   document.querySelector('h1').textContent = lines[next];
 }
 if (navigator.locks) navigator.locks.request('koi-greeting', greet).catch(greet);
 else greet();
-document.querySelector('form').addEventListener('submit', event => {
-  const input = event.currentTarget.elements.q;
-  input.value = input.value.trim();
-  if (!input.value) event.preventDefault();
+
+const tune = document.querySelector('#tune');
+const settingsDialog = document.querySelector('#settings');
+const modeInputs = [...settingsDialog.querySelectorAll('input[name="greeting-mode"]')];
+const linesBox = settingsDialog.querySelector('#greeting-lines');
+const customWanted = () => settingsDialog.querySelector('input[value="custom"]').checked;
+
+function openSettings() {
+  const {mode, lines} = greetingSettings();
+  for (const input of modeInputs) input.checked = input.value === mode;
+  linesBox.value = lines.join('\n');
+  linesBox.disabled = !customWanted();
+  settingsDialog.showModal();
+  (settingsDialog.querySelector('input:checked') || linesBox).focus();
+}
+for (const input of modeInputs) {
+  input.addEventListener('change', () => { linesBox.disabled = !customWanted(); });
+}
+tune.addEventListener('click', openSettings);
+settingsDialog.querySelector('#cancel').addEventListener('click', () => settingsDialog.close());
+settingsDialog.querySelector('#save').addEventListener('click', () => {
+  const mode = settingsDialog.querySelector('input[name="greeting-mode"]:checked')?.value || 'rotate';
+  const lines = mode === 'custom'
+    ? linesBox.value.split(/\r?\n/).map(line => line.trim().slice(0, 160)).filter(Boolean).slice(0, 40)
+    : greetingSettings().lines;
+  try { localStorage.setItem('greeting', JSON.stringify({mode, lines})); } catch { /* Storage is optional. */ }
+  settingsDialog.close();
+  greet();
 });
+settingsDialog.addEventListener('close', () => tune.focus());
 
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
