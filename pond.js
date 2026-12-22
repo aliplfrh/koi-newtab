@@ -2,27 +2,170 @@
 
 const profile = JSON.parse(document.querySelector('#profile').textContent);
 const NAME = profile.name || 'friend';
-const shortcuts = document.querySelector('nav');
-for (const link of profile.links || []) {
-  if (!URL.canParse(link.url)) continue;
-  const url = new URL(link.url);
-  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) continue;
-  const anchor = document.createElement('a');
-  anchor.href = url.href;
-  anchor.title = link.title || url.hostname;
-  anchor.setAttribute('aria-label', anchor.title);
-  const fallback = () => anchor.replaceChildren(document.querySelector('#globe').content.cloneNode(true));
-  if (link.icon) {
-    const image = new Image();
-    image.alt = '';
-    image.onerror = fallback;
-    image.src = `data:image/png;base64,${link.icon}`;
-    anchor.append(image);
-  } else {
-    fallback();
-  }
-  shortcuts.append(anchor);
+
+function favoriteURL(value) {
+  const text = typeof value === 'string' ? value.trim() : '';
+  if (!/^https?:\/\/[^/]/i.test(text) || /[\\\s]/.test(text) || !URL.canParse(text)) return null;
+  const url = new URL(text);
+  return url.username || url.password || url.href.length > 2048 ? null : url.href;
 }
+
+// Keep only local changes. A fresh export from the helper can still add, update
+// or drop other Helium links without replacing the user's edits.
+function mergeFavorites(imported, changes) {
+  const hidden = new Set(Array.isArray(changes?.hidden) ? changes.hidden : []);
+  const rows = new Map();
+  const icons = new Map(imported.map(link => [favoriteURL(link.url), link.icon]));
+  function add(link, local) {
+    const url = favoriteURL(link?.url);
+    if (!url || rows.has(url) || (!local && hidden.has(url))) return;
+    const title = (typeof link.title === 'string' && link.title.trim()) || new URL(url).hostname;
+    rows.set(url, { title, url, local, icon: icons.get(url) });
+  }
+  if (Array.isArray(changes?.items)) changes.items.forEach(link => add(link, true));
+  imported.forEach(link => add(link, false));
+  return [...rows.values()];
+}
+
+function favoriteIcon(icon) {
+  const globe = () => document.querySelector('#globe').content.cloneNode(true);
+  if (!icon) return globe();
+  const image = new Image();
+  image.alt = '';
+  image.onerror = () => image.replaceWith(globe());
+  image.src = `data:image/png;base64,${icon}`;
+  return image;
+}
+
+function setupFavorites() {
+  const key = 'koi.favorites';
+  const nav = document.querySelector('nav');
+  const dialog = document.querySelector('#favorites');
+  const find = selector => dialog.querySelector(selector);
+  const home = find('#favorite-home');
+  const list = find('#favorite-list');
+  const editor = find('#favorite-editor');
+  const confirm = find('#confirm-remove');
+  const title = find('#link-title');
+  const address = find('#link-url');
+  const error = find('#favorite-error');
+  let rows, hidden, editing, revision;
+
+  function refresh() {
+    let changes;
+    revision = null;
+    try {
+      revision = localStorage.getItem(key);
+      changes = JSON.parse(revision);
+    } catch { /* The imported links are available even without storage. */ }
+    hidden = new Set(Array.isArray(changes?.hidden) ? changes.hidden.filter(favoriteURL) : []);
+    rows = mergeFavorites(profile.links || [], changes);
+    nav.replaceChildren(...rows.map(link => {
+      const anchor = document.createElement('a');
+      anchor.href = link.url;
+      anchor.title = link.title;
+      anchor.setAttribute('aria-label', link.title);
+      anchor.append(favoriteIcon(link.icon));
+      return anchor;
+    }));
+  }
+
+  function show(panel, heading, focus) {
+    for (const part of [home, editor, confirm]) part.hidden = part !== panel;
+    find('#favorite-title').textContent = heading;
+    error.textContent = '';
+    if (!dialog.open) dialog.showModal();
+    focus.focus();
+  }
+
+  function showList(focusURL) {
+    refresh();
+    let focus = find('#add-link');
+    list.replaceChildren(...rows.map(link => {
+      const row = find('#favorite-row').content.firstElementChild.cloneNode(true);
+      row.setAttribute('aria-label', `Edit ${link.title}`);
+      row.title = link.url;
+      row.prepend(favoriteIcon(link.icon));
+      const host = document.createElement('small');
+      host.textContent = new URL(link.url).host;
+      row.querySelector('span').append(link.title, host);
+      row.addEventListener('click', () => edit(link));
+      if (link.url === focusURL) focus = row;
+      return row;
+    }));
+    if (!rows.length) list.textContent = 'Add your first link to the pond.';
+    show(home, 'Favorite links', focus);
+  }
+
+  function edit(link) {
+    editing = link;
+    title.value = link?.title || '';
+    address.value = link?.url || '';
+    find('#remove-link').hidden = !link;
+    show(editor, link ? 'Edit link' : 'Add link', title);
+  }
+
+  function commit(replacement) {
+    const items = rows.filter(row => row.local).map(({ title, url }) => ({ title, url }));
+    if (editing?.local) {
+      const index = items.findIndex(item => item.url === editing.url);
+      if (replacement) items[index] = replacement;
+      else items.splice(index, 1);
+    } else if (replacement) {
+      items.push(replacement);
+    }
+    const nextHidden = new Set(hidden);
+    if (editing && profile.links?.some(link => favoriteURL(link.url) === editing.url)) {
+      nextHidden.add(editing.url);
+    }
+    try {
+      if (localStorage.getItem(key) !== revision) {
+        error.textContent = 'Links changed in another tab. Close this window and try again.';
+        return;
+      }
+      localStorage.setItem(key, JSON.stringify({ items, hidden: [...nextHidden] }));
+    } catch {
+      error.textContent = 'Couldn’t save links. Check your browser’s storage settings.';
+      return;
+    }
+    showList(replacement?.url);
+  }
+
+  editor.addEventListener('submit', event => {
+    event.preventDefault();
+    const url = favoriteURL(address.value);
+    if (!title.value.trim()) {
+      error.textContent = 'Enter a title.';
+      title.focus();
+    } else if (!url) {
+      error.textContent = 'Enter an http:// or https:// address without login details.';
+      address.focus();
+    } else if (rows.some(row => row !== editing && row.url === url)) {
+      error.textContent = 'This address is already in your favorites.';
+      address.focus();
+    } else {
+      commit({ title: title.value.trim(), url });
+    }
+  });
+  document.querySelector('#manage-links').addEventListener('click', () => showList());
+  find('#links-done').addEventListener('click', () => dialog.close());
+  find('#add-link').addEventListener('click', () => edit(null));
+  find('#link-cancel').addEventListener('click', () => showList(editing?.url));
+  find('#remove-link').addEventListener('click', () => {
+    find('#remove-title').textContent = `Remove “${editing.title}” from the pond?`;
+    show(confirm, 'Remove link', find('#keep-link'));
+  });
+  find('#keep-link').addEventListener('click', () => show(editor, 'Edit link', title));
+  find('#delete-link').addEventListener('click', () => commit(null));
+  window.addEventListener('storage', event => {
+    if (event.key !== key && event.key !== null) return;
+    if (!dialog.open) refresh();
+    else if (!home.hidden) showList();
+  });
+  dialog.addEventListener('close', refresh);
+  refresh();
+}
+setupFavorites();
 
 const searchForm = document.querySelector('#search');
 const searchInput = searchForm.elements.q;
@@ -206,7 +349,6 @@ settingsDialog.addEventListener('close', () => tune.focus());
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
 const {sin, cos, abs, hypot, atan2, PI, min, max, round} = Math;
-const tau = 2 * PI;
 let width, height, dx, dy, unit;
 let time = 0;
 const clamp = x => max(0, min(1, x));
