@@ -43,7 +43,7 @@ const storage = page => page.evaluate(() => ({ ...localStorage }));
 const file = text => ({ name: 'koi.json', mimeType: 'application/json', buffer: Buffer.from(text) });
 
 async function backups(page) {
-  await click(page, 'Greeting settings');
+  await click(page, 'Koi settings');
   await click(page, 'Backups');
 }
 
@@ -91,7 +91,7 @@ test('export copies only visible settings, then restores to a different profile 
   });
   await source.evaluate(() => localStorage.setItem('unrelated', 'private'));
   await click(source, 'Pause animation');
-  await click(source, 'Greeting settings');
+  await click(source, 'Koi settings');
   await source.getByLabel('My own lines').check();
   await source.locator('textarea').fill('Welcome, {name}!');
   await click(source, 'Save');
