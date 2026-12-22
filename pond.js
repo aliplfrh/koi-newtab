@@ -1,6 +1,6 @@
 'use strict';
 
-const profile = JSON.parse(document.querySelector('#profile').textContent);
+const profile = activeProfile(JSON.parse(document.querySelector('#profile').textContent));
 const NAME = profile.name || 'friend';
 const shortcuts = document.querySelector('nav');
 for (const link of profile.links || []) {
@@ -150,8 +150,7 @@ function greet() {
   const settings = greetingSettings();
   const pool = settings.mode === 'plain' ? [timeGreeting(hour)]
     : settings.mode === 'custom' && settings.lines.length ? settings.lines : greetings(hour);
-  const lines = pool.map(line => String(line).replaceAll('{name}', NAME)
-    .replaceAll('${NAME}', NAME).trim()).filter(Boolean);
+  const lines = pool.map(line => String(line).replace(/\{name\}|\$\{NAME\}/g, () => NAME).trim()).filter(Boolean);
   if (!lines.length) lines.push(timeGreeting(hour));
   const pick = pool => pool[Math.floor(Math.random() * pool.length)];
   // Store only line IDs, so changing a profile never leaves old names in the deck.
@@ -206,7 +205,6 @@ settingsDialog.addEventListener('close', () => tune.focus());
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
 const {sin, cos, abs, hypot, atan2, PI, min, max, round} = Math;
-const tau = 2 * PI;
 let width, height, dx, dy, unit;
 let time = 0;
 const clamp = x => max(0, min(1, x));
@@ -399,3 +397,188 @@ window.addEventListener('pointerdown', event => {
 try { paused ||= localStorage.getItem('still') === 'true'; } catch { /* Private window. */ }
 resize();
 playback();
+
+// Backups contain the displayed profile, never Helium's search template, icon
+// cache, session data or an unrestricted copy of the page's storage.
+function checkedProfile(data) {
+  if (typeof data?.name !== 'string' || data.name.length > 256 ||
+      !Array.isArray(data.links) || data.links.length > 256) {
+    throw new Error('Invalid name or link list.');
+  }
+  const seen = new Set();
+  const links = data.links.map(link => {
+    if (typeof link?.title !== 'string' || !link.title.trim() || link.title.length > 512 ||
+        typeof link.url !== 'string' || link.url.length > 2048 ||
+        !/^https?:\/\/[^/]/i.test(link.url) || /[\\\s]/.test(link.url) || !URL.canParse(link.url)) {
+      throw new Error('Invalid favorite link.');
+    }
+    const url = new URL(link.url);
+    const fragment = new URLSearchParams(url.hash.slice(1).split('?').pop());
+    const sensitive = /token|password|passwd|secret|api[_-]?key|session|signature|credential|cookie|^(auth|code|key|sig|pwd)$/i;
+    if (url.username || url.password || [...url.searchParams.keys(), ...fragment.keys()].some(key => sensitive.test(key))) {
+      throw new Error(`Check the link to ${url.hostname}. Remove login details or private keys before backing up.`);
+    }
+    if (seen.has(url.href) || url.href.length > 2048) throw new Error('Invalid or repeated link.');
+    seen.add(url.href);
+    return { title: link.title, url: url.href };
+  });
+  return { name: data.name, links };
+}
+
+function validateBackup(data) {
+  if (data?.version !== 1) throw new Error('Unsupported backup version. Choose a Koi version 1 backup.');
+  const { mode, lines } = data.greeting || {};
+  if (!['plain', 'custom', 'rotate'].includes(mode) || !Array.isArray(lines) || lines.length > 40 ||
+      !lines.every(line => typeof line === 'string' && line.trim() && line.length <= 160 && !/[\r\n]/.test(line)) ||
+      typeof data.paused !== 'boolean') {
+    throw new Error('Invalid greeting or animation setting.');
+  }
+  return { version: 1, ...checkedProfile(data), greeting: { mode, lines }, paused: data.paused };
+}
+
+function activeProfile(helium) {
+  try {
+    const saved = localStorage.getItem('koi.profile');
+    if (!saved) return helium;
+    const { name, links } = checkedProfile(JSON.parse(saved));
+    const icons = new Map(helium.links?.map(link => [link.url, link.icon]));
+    return { ...helium, name, links: links.map(link => ({ ...link, icon: icons.get(link.url) })) };
+  } catch { return helium; }
+}
+
+function currentBackup() {
+  const links = [...document.querySelectorAll('nav a')].map(a => ({ title: a.title, url: a.href }));
+  return validateBackup({
+    version: 1, name: profile.name || '', links,
+    greeting: greetingSettings(), paused: localStorage.getItem('still') === 'true',
+  });
+}
+
+function restoreBackup({ name, links, greeting, paused }) {
+  // Remove old link overrides only after their visible result has been saved.
+  // Roll back in reverse order if the browser denies a write or runs out of space.
+  const writes = [
+    ['koi.profile', JSON.stringify({ name, links })],
+    ['greeting', JSON.stringify(greeting)],
+    ['still', String(paused)],
+    ['koi.favorites', null],
+    ['hello', null],
+  ];
+  const previous = writes.map(([key]) => localStorage.getItem(key));
+  function write(key, value) {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  }
+  let index = 0;
+  try {
+    for (; index < writes.length; index++) write(...writes[index]);
+  } catch (error) {
+    while (index > 0) {
+      index--;
+      write(writes[index][0], previous[index]);
+    }
+    throw error;
+  }
+}
+
+async function saveBackup(blob) {
+  const name = 'koi-backup.json';
+  if (window.showSaveFilePicker) {
+    try {
+      const file = await window.showSaveFilePicker({
+        suggestedName: name, types: [{ description: 'Koi backup', accept: { 'application/json': ['.json'] } }],
+      });
+      const stream = await file.createWritable();
+      await stream.write(blob);
+      await stream.close();
+      return 'Backup saved.';
+    } catch (error) {
+      if (error.name === 'AbortError') return '';
+      if (error.name !== 'SecurityError' && error.name !== 'NotSupportedError') throw error;
+    }
+  }
+  const anchor = document.createElement('a');
+  anchor.href = URL.createObjectURL(blob);
+  anchor.download = name;
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(anchor.href), 30000);
+  return 'Check your browser downloads for the backup.';
+}
+
+function setupBackups() {
+  const dialog = document.querySelector('#backups');
+  const find = selector => dialog.querySelector(selector);
+  const input = find('#backup-file');
+  const error = find('#backup-error');
+  const status = find('#backup-status');
+  const maxBytes = 1024 * 1024;
+  let pending;
+
+  function show(data) {
+    pending = data;
+    error.textContent = status.textContent = '';
+    find('#backup-actions').hidden = find('#backup-footer').hidden = !!data;
+    find('#backup-preview').hidden = !data;
+    if (data) {
+      const mode = { rotate: 'Rotating greetings', plain: 'Time of day', custom: 'Custom greeting' }[data.greeting.mode];
+      find('#backup-summary').textContent = `${data.name || 'friend'} · ${data.links.length} link${data.links.length === 1 ? '' : 's'} · ${mode} · ${data.paused ? 'Paused' : 'Play when allowed'}`;
+      find('#cancel-import').focus();
+    }
+  }
+  document.querySelector('#open-backups').addEventListener('click', () => {
+    show(null);
+    try { find('#use-helium').hidden = !localStorage.getItem('koi.profile'); }
+    catch { find('#use-helium').hidden = true; }
+    dialog.showModal();
+  });
+  find('#close-backups').addEventListener('click', () => dialog.close());
+  find('#export-backup').addEventListener('click', async () => {
+    show(null);
+    try {
+      const blob = new Blob([JSON.stringify(currentBackup(), null, 2)], { type: 'application/json' });
+      if (blob.size > maxBytes) throw new Error('Backup exceeds 1 MB. Remove a few links and try again.');
+      status.textContent = await saveBackup(blob);
+    } catch (e) {
+      error.textContent = e instanceof DOMException ? 'Couldn’t save the backup. Try another folder.' : e.message;
+    }
+  });
+  find('#import-backup').addEventListener('click', () => input.click());
+  input.addEventListener('change', async () => {
+    const file = input.files[0];
+    input.value = '';
+    if (!file) return;
+    show(null);
+    if (file.size > maxBytes) {
+      error.textContent = 'Choose a backup of 1 MB or less.';
+      return;
+    }
+    let data;
+    try {
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+      data = JSON.parse(text);
+    } catch {
+      error.textContent = 'Choose a valid Koi JSON backup.';
+      return;
+    }
+    try { show(validateBackup(data)); }
+    catch (e) { error.textContent = e.message; }
+  });
+  find('#cancel-import').addEventListener('click', () => {
+    show(null);
+    find('#import-backup').focus();
+  });
+  find('#restore-backup').addEventListener('click', () => {
+    if (!pending) return;
+    try {
+      restoreBackup(pending);
+      location.reload();
+    } catch { error.textContent = 'Couldn’t save settings. Check your browser’s storage and try again.'; }
+  });
+  find('#use-helium').addEventListener('click', () => {
+    try {
+      localStorage.removeItem('koi.profile');
+      location.reload();
+    } catch { error.textContent = 'Couldn’t switch profiles. Check your browser’s storage settings.'; }
+  });
+}
+setupBackups();
