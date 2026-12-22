@@ -11,7 +11,7 @@
     :root { color-scheme: dark; background: #191919; color: #f4f0e9 }
     body { margin: 0; min-height: 100dvh; display: grid; place-items: center; font: 15px 'Segoe UI', sans-serif }
     canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1 }
-    main { width: min(780px, 88vw); text-align: center; margin-bottom: 2vh }
+    main { width: min(780px, 88vw); text-align: center; margin-bottom: 2vh; padding-block: 60px }
     h1 { font: 400 clamp(26px, 2.45vw, 38px)/1.22 Georgia, serif; letter-spacing: -.028em;
       margin: 0 0 24px; text-wrap: balance; overflow-wrap: anywhere; text-shadow: 0 1px 8px #191919 }
     #search { position: relative; width: min(404px, 82vw); margin-inline: auto; border-radius: 100px;
@@ -46,6 +46,43 @@
     #motion:hover, #motion:focus-visible { background: #272726; color: #eee }
     #tune { position: fixed; bottom: 14px; right: 62px; border-radius: 50%; background: transparent; color: #858580 }
     #tune:hover, #tune:focus-visible { background: #272726; color: #eee }
+    #settings [hidden] { display: none }
+    #settings .switcher { padding-bottom: 0 }
+    #settings [role=tablist] { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #171717 }
+    #settings [role=tab] { flex: 1; height: 34px; font: inherit; color: #bcb9b1; transition: none }
+    #settings [role=tab]:hover { color: #fff }
+    #settings [role=tab][aria-selected=true] { background: #363531; color: #fff9eb; box-shadow: 0 1px 3px #0004 }
+    #settings [role=tabpanel] { padding-top: 16px }
+    #favorite-title { margin: 0 0 14px; font-size: 18px }
+    #favorite-title:empty { display: none }
+    @media (max-height: 520px) {
+      #settings .sheet { padding-block: 12px }
+      #settings .switcher { padding-bottom: 0 }
+      #settings textarea { min-height: 70px; height: 80px }
+      #settings .sheet fieldset { margin-bottom: 10px }
+    }
+    @media (forced-colors: active) {
+      #settings [role=tab][aria-selected=true] { border-bottom: 2px solid Highlight }
+    }
+    #favorites .actions { flex-wrap: wrap }
+    #favorites .primary { background: #e8e4d9; color: #191919 }
+    #favorites .primary:hover { background: #fffaf0 }
+    #favorites .remove { margin-right: auto; background: transparent; color: #ffb8a4; padding-inline: 6px }
+    #favorites .remove:hover { background: #462e2a }
+    #favorites input { display: block; width: 100%; padding: 10px; border: 1px solid #ffffff26;
+      background: #191919; color: #f1ede4; border-radius: 9px; margin: 6px 0 14px; font: 15px 'Segoe UI', sans-serif }
+    #favorites input:focus { outline: 2px solid #d8c9a8 }
+    #favorites [role=alert] { color: #ffb8a4; margin: 8px 0 0 }
+    #favorites [role=alert]:empty { display: none }
+    #favorite-list { max-height: 44dvh; overflow: auto; padding: 4px; margin: 0 -4px }
+    #favorite-list button { width: 100%; height: auto; grid-template-columns: 26px minmax(0, 1fr) 20px;
+      text-align: left; gap: 12px; padding: 9px; font: inherit }
+    #favorite-list button:hover, #favorite-list button:focus-visible { background: #ffffff0b }
+    #favorite-list img { width: 22px; height: 22px; object-fit: contain }
+    #favorite-list span, #favorite-list small { display: block; width: 100%; overflow: hidden;
+      text-overflow: ellipsis; white-space: nowrap }
+    #favorite-list small { font-size: 12px; color: #aaa9a4; margin-top: 2px }
+    #remove-title { overflow-wrap: anywhere }
     dialog { width: min(430px, 90vw); padding: 0; border: 1px solid #ffffff14; border-radius: 16px;
       background: #202020f7; color: #eae6dd; box-shadow: 0 18px 60px #0009 }
     dialog::backdrop { background: #0d0d0dcc }
@@ -109,9 +146,48 @@
   <button id="tune" type="button" aria-label="Koi settings" title="Koi settings" aria-haspopup="dialog">
     <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
   </button>
-  <dialog id="settings" aria-labelledby="settings-title">
-    <div class="sheet">
-      <h2 id="settings-title">Greeting</h2>
+  <dialog id="settings" aria-label="Koi settings">
+    <div class="sheet switcher">
+      <div role="tablist" aria-label="Settings">
+        <button type="button" role="tab" id="greeting-tab" aria-controls="greeting" aria-selected="true">Greeting</button>
+        <button type="button" role="tab" id="favorites-tab" aria-controls="favorites" aria-selected="false" tabindex="-1">Favorite links</button>
+      </div>
+    </div>
+    <section id="favorites" class="sheet" role="tabpanel" aria-labelledby="favorites-tab" hidden>
+      <h2 id="favorite-title"></h2>
+      <div id="favorite-home">
+        <p>Changes here only affect Koi. Your Helium bookmarks stay intact.</p>
+        <div id="favorite-list"></div>
+        <template id="favorite-row">
+          <button type="button">
+            <span></span>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 16 4a2.83 2.83 0 0 1 4 4L8 20l-5 1ZM14 6l4 4"/></svg>
+          </button>
+        </template>
+        <div class="actions">
+          <button type="button" id="links-done">Done</button>
+          <button type="button" class="primary" id="add-link">Add link</button>
+        </div>
+      </div>
+      <form id="favorite-editor" hidden novalidate autocomplete="off">
+        <label class="wide">Title<input id="link-title" required maxlength="160"></label>
+        <label class="wide">Web address<input id="link-url" type="url" required maxlength="2048" spellcheck="false" placeholder="https://example.com"></label>
+        <div class="actions">
+          <button type="button" class="remove" id="remove-link">Remove</button>
+          <button type="button" id="link-cancel">Cancel</button>
+          <button type="submit" class="primary">Save link</button>
+        </div>
+      </form>
+      <div id="confirm-remove" hidden>
+        <p id="remove-title"></p>
+        <div class="actions">
+          <button type="button" id="keep-link">Cancel</button>
+          <button type="button" id="delete-link" class="primary">Remove link</button>
+        </div>
+      </div>
+      <p id="favorite-error" role="alert"></p>
+    </section>
+    <section id="greeting" class="sheet" role="tabpanel" aria-labelledby="greeting-tab">
       <p>Pick what the pond says when you open a tab.</p>
       <fieldset>
         <legend>Message</legend>
@@ -127,7 +203,7 @@
         <button type="button" id="cancel">Cancel</button>
         <button type="button" id="save">Save</button>
       </div>
-    </div>
+    </section>
   </dialog>
   <dialog id="backups" aria-labelledby="backup-title">
     <div class="sheet">
