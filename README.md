@@ -27,7 +27,7 @@ Windows 10 & 11 · No coding · No browser extension
 
 > **Already using Koi?** Open the new `Koi.exe`, then open a new tab. If you installed the old version somewhere else, follow steps 2–4 once.
 
-**Try the water.** Click the pond to make ripples. The bottom-right buttons pause the fish and open your greeting settings.
+**Try the water.** Click the pond to make ripples. In the bottom-right corner, use the star for favorite links, the sliders for settings and the play or pause button for the fish.
 
 ## FAQ
 
@@ -83,12 +83,22 @@ If Koi can’t read the provider from Helium’s profile, or it isn’t an HTTPS
 </details>
 
 <details>
-<summary><b>How do I add a bookmark or shortcut in the middle of the pond?</b></summary>
+<summary><b>How do I add, edit or remove a favorite link in Koi?</b></summary>
 
-- **Shortcuts:** On Helium’s new tab, add or edit them like you normally do. Koi shows them first, in your order.
-- **Bookmarks:** Add sites to your Helium bookmark bar. Koi shows bookmark-bar bookmarks and one folder level inside it after your shortcuts. Duplicate links are skipped and extra bookmarks are capped at 12 icons, without hiding shortcuts you already have. Koi shows a globe when Helium has no saved icon for a site.
+1. Click the **star** in the bottom-right corner of a Koi tab.
+2. Choose **Add link**. Enter a title and a full address such as `https://example.com`, then click **Save link**.
+3. To edit a link, click its row, change the title or address and click **Save link**. To remove it, click **Remove → Remove link**.
+4. Click **Done**. Hover over an icon to see its title.
 
-While Koi is open it checks for changes every five seconds. If Koi is closed, reopen `Koi.exe` and open a new tab.
+You can do this with `Koi.exe` closed. Helium saves these changes locally for this Koi page. They survive updates at the same address. Clearing site data can erase them.
+</details>
+
+<details>
+<summary><b>What happens to my original Helium shortcuts and bookmarks?</b></summary>
+
+Editing an imported link makes a Koi copy and hides the original. Removing it only hides it in Koi. Your bookmarks and shortcuts in Helium stay intact. To bring a hidden site back, use **Add link** and enter its address again.
+
+Koi shows your own links first, then Helium shortcuts, then bookmarks from the bookmark bar and its first level of folders. Koi fills up to 12 spots with Helium links and keeps all your existing shortcuts. Duplicate addresses appear once. A globe means there’s no saved icon for that address.
 </details>
 
 <details>
