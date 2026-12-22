@@ -125,3 +125,18 @@ Open `chrome://flags/#custom-ntp`, select **Disabled** and click **Relaunch**.
 
 If Koi can't find Helium, open `chrome://version` and choose the folder listed under **Profile Path**. Opening the plain `index.html` directly gives you a generic pond without importing a profile.
 </details>
+
+## Running the tests
+
+GitHub Actions runs these checks on Windows for pull requests to `main` and pushes to `main`. To run them locally, use Python 3.12 and Node.js 24 in the project folder. These tools are only needed for development.
+
+```sh
+python -m compileall -q koi.py tests
+python -m unittest discover -s tests -v
+npm ci --ignore-scripts
+npm run lint
+npm run browser:install
+npm test
+```
+
+The browser tests use isolated profiles. To run them in Helium, set `KOI_BROWSER` to the full path of its executable and run `npm test` again. In Windows PowerShell, use `npm.cmd` if script execution is restricted.
