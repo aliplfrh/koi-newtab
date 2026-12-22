@@ -206,7 +206,6 @@ settingsDialog.addEventListener('close', () => tune.focus());
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
 const {sin, cos, abs, hypot, atan2, PI, min, max, round} = Math;
-const tau = 2 * PI;
 let width, height, dx, dy, unit;
 let time = 0;
 const clamp = x => max(0, min(1, x));
