@@ -27,7 +27,7 @@ Windows 10 & 11 · No coding · No browser extension
 
 > **Already using Koi?** Open the new `Koi.exe`, then open a new tab. If you installed the old version somewhere else, follow steps 2–4 once.
 
-**Try the water.** Click the pond to make ripples. In the bottom-right corner, use the star for favorite links, the sliders for settings and the play or pause button for the fish.
+**Try the water.** Click the pond to make ripples. In the bottom-right corner, use the sliders to change your greeting or favorite links. The play or pause button controls the fish.
 
 ## FAQ
 
@@ -85,7 +85,7 @@ If Koi can’t read the provider from Helium’s profile, or it isn’t an HTTPS
 <details>
 <summary><b>How do I add, edit or remove a favorite link in Koi?</b></summary>
 
-1. Click the **star** in the bottom-right corner of a Koi tab.
+1. Click the **sliders** in the bottom-right corner of a Koi tab, then choose **Favorite links**.
 2. Choose **Add link**. Enter a title and a full address such as `https://example.com`, then click **Save link**.
 3. To edit a link, click its row, change the title or address and click **Save link**. To remove it, click **Remove → Remove link**.
 4. Click **Done**. Hover over an icon to see its title.

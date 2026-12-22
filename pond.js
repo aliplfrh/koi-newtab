@@ -37,11 +37,11 @@ function favoriteIcon(icon) {
   return image;
 }
 
-function setupFavorites() {
+function setupFavorites(dialog) {
   const key = 'koi.favorites';
   const nav = document.querySelector('nav');
-  const dialog = document.querySelector('#favorites');
-  const find = selector => dialog.querySelector(selector);
+  const favorites = dialog.querySelector('#favorites');
+  const find = selector => favorites.querySelector(selector);
   const home = find('#favorite-home');
   const list = find('#favorite-list');
   const editor = find('#favorite-editor');
@@ -74,11 +74,10 @@ function setupFavorites() {
     for (const part of [home, editor, confirm]) part.hidden = part !== panel;
     find('#favorite-title').textContent = heading;
     error.textContent = '';
-    if (!dialog.open) dialog.showModal();
-    focus.focus();
+    focus?.focus();
   }
 
-  function showList(focusURL) {
+  function showList(focusURL, moveFocus = true) {
     refresh();
     let focus = find('#add-link');
     list.replaceChildren(...rows.map(link => {
@@ -94,7 +93,7 @@ function setupFavorites() {
       return row;
     }));
     if (!rows.length) list.textContent = 'Add your first link to the pond.';
-    show(home, 'Favorite links', focus);
+    show(home, '', moveFocus ? focus : null);
   }
 
   function edit(link) {
@@ -147,7 +146,6 @@ function setupFavorites() {
       commit({ title: title.value.trim(), url });
     }
   });
-  document.querySelector('#manage-links').addEventListener('click', () => showList());
   find('#links-done').addEventListener('click', () => dialog.close());
   find('#add-link').addEventListener('click', () => edit(null));
   find('#link-cancel').addEventListener('click', () => showList(editing?.url));
@@ -160,12 +158,12 @@ function setupFavorites() {
   window.addEventListener('storage', event => {
     if (event.key !== key && event.key !== null) return;
     if (!dialog.open) refresh();
-    else if (!home.hidden) showList();
+    else if (!home.hidden) showList(null, false);
   });
   dialog.addEventListener('close', refresh);
   refresh();
+  return () => showList(null, false);
 }
-setupFavorites();
 
 const searchForm = document.querySelector('#search');
 const searchInput = searchForm.elements.q;
@@ -318,17 +316,41 @@ else greet();
 
 const tune = document.querySelector('#tune');
 const settingsDialog = document.querySelector('#settings');
+const resetFavorites = setupFavorites(settingsDialog);
+const settingsTabs = [...settingsDialog.querySelectorAll('[role=tab]')];
 const modeInputs = [...settingsDialog.querySelectorAll('input[name="greeting-mode"]')];
 const linesBox = settingsDialog.querySelector('#greeting-lines');
 const customWanted = () => settingsDialog.querySelector('input[value="custom"]').checked;
+
+function selectSettingsTab(selected) {
+  for (const tab of settingsTabs) {
+    const active = tab === selected;
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+    document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+  }
+  selected.focus();
+}
+for (const [index, tab] of settingsTabs.entries()) {
+  tab.addEventListener('click', () => selectSettingsTab(tab));
+  tab.addEventListener('keydown', event => {
+    const count = settingsTabs.length;
+    const next = { ArrowLeft: (index + count - 1) % count, ArrowRight: (index + 1) % count,
+      Home: 0, End: count - 1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    selectSettingsTab(settingsTabs[next]);
+  });
+}
 
 function openSettings() {
   const {mode, lines} = greetingSettings();
   for (const input of modeInputs) input.checked = input.value === mode;
   linesBox.value = lines.join('\n');
   linesBox.disabled = !customWanted();
+  resetFavorites();
+  selectSettingsTab(settingsTabs[0]);
   settingsDialog.showModal();
-  (settingsDialog.querySelector('input:checked') || linesBox).focus();
 }
 for (const input of modeInputs) {
   input.addEventListener('change', () => { linesBox.disabled = !customWanted(); });

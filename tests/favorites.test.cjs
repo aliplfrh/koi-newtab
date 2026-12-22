@@ -43,6 +43,11 @@ async function open(t, links = [original, docs]) {
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const click = (page, name) => button(page, name).click();
+const tab = (page, name) => page.getByRole('tab', { name, exact: true });
+async function openFavorites(page) {
+  await click(page, 'Koi settings');
+  await tab(page, 'Favorite links').click();
+}
 const linksOf = page => page.getByRole('link').evaluateAll(nodes =>
   nodes.map(a => ({ title: a.title, url: a.href })));
 
@@ -51,6 +56,39 @@ async function save(page, title, address) {
   await page.getByLabel('Web address', { exact: true }).fill(address);
   await click(page, 'Save link');
 }
+
+test('one settings button opens both panels and keeps drafts while switching tabs', async t => {
+  const page = await open(t);
+  assert.equal(await page.locator('body > button').count(), 2);
+  assert.equal(await page.locator('body > button[aria-haspopup="dialog"]').count(), 1);
+  await click(page, 'Koi settings');
+  const dialog = page.getByRole('dialog', { name: 'Koi settings' });
+  const greeting = tab(page, 'Greeting');
+  const favorites = tab(page, 'Favorite links');
+  assert.equal(await greeting.getAttribute('aria-selected'), 'true');
+  await page.getByLabel('My own lines').check();
+  await page.locator('textarea').fill('Hello, {name}!');
+  await greeting.press('ArrowRight');
+  assert.equal(await favorites.getAttribute('aria-selected'), 'true');
+  assert.ok(await favorites.evaluate(el => el === document.activeElement));
+  assert.equal(await dialog.getByRole('tabpanel').count(), 1);
+  await click(page, 'Add link');
+  await page.getByLabel('Title', { exact: true }).fill('Draft');
+  await favorites.press('ArrowLeft');
+  assert.equal(await page.locator('textarea').inputValue(), 'Hello, {name}!');
+  await favorites.click();
+  assert.equal(await page.getByLabel('Title', { exact: true }).inputValue(), 'Draft');
+  await click(page, 'Cancel');
+  await greeting.click();
+  await click(page, 'Save');
+  assert.equal(await page.locator('h1').innerText(), 'Hello, friend!');
+  await openFavorites(page);
+  await click(page, 'Edit News');
+  await page.keyboard.press('Escape');
+  assert.ok(await button(page, 'Koi settings').evaluate(el => el === document.activeElement));
+  await openFavorites(page);
+  assert.ok(await button(page, 'Add link').isVisible());
+});
 
 test('URL validation rejects credentials, malformed addresses and non-web schemes', async t => {
   const page = await open(t);
@@ -80,12 +118,12 @@ test('reuse cached icons only for matching URLs and fall back on a broken image'
   const icon = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
   const page = await open(t, [{ ...original, icon }, { ...docs, icon: 'broken' }]);
   await page.locator('nav a[title="Docs"] svg').waitFor();
-  await click(page, 'Manage favorite links');
+  await openFavorites(page);
   await click(page, 'Edit News');
   await save(page, 'Daily', original.url);
   await click(page, 'Done');
   assert.equal(await page.locator('nav img').getAttribute('src'), `data:image/png;base64,${icon}`);
-  await click(page, 'Manage favorite links');
+  await openFavorites(page);
   await click(page, 'Edit Daily');
   await save(page, 'Daily', 'https://other.test/');
   await click(page, 'Done');
@@ -99,7 +137,7 @@ test('add, edit and remove favorites on a small screen without network access', 
     requests.push(route.request().url());
     return route.abort();
   });
-  await click(page, 'Manage favorite links');
+  await openFavorites(page);
   await click(page, 'Add link');
   for (const address of ['', 'javascript:alert(1)', 'ftp://bad.test', 'https://me:pw@site.test']) {
     await save(page, 'Site', address);
@@ -119,7 +157,7 @@ test('add, edit and remove favorites on a small screen without network access', 
   await click(page, 'Done');
   await page.reload();
   assert.deepEqual(await linksOf(page), [docs]);
-  await click(page, 'Manage favorite links');
+  await openFavorites(page);
   await click(page, 'Edit Docs');
   await click(page, 'Remove');
   assert.ok(await page.getByRole('dialog').evaluate(d => d.scrollWidth <= d.clientWidth));
@@ -138,7 +176,7 @@ test('edited and hidden imports survive helper updates and a browser restart', a
     const page = await first.newPage();
     page.setDefaultTimeout(4000);
     await page.goto(url);
-    await click(page, 'Manage favorite links');
+    await openFavorites(page);
     await click(page, 'Edit News');
     await save(page, 'Copy', docs.url);
     assert.match(await page.getByRole('alert').innerText(), /already/i);
@@ -168,7 +206,7 @@ test('bad storage is ignored; failed saves leave visible links unchanged', async
   await page.evaluate(() => localStorage.setItem('koi.favorites', '{'));
   await page.reload();
   await page.evaluate(() => { Storage.prototype.setItem = () => { throw Error('full'); }; });
-  await click(page, 'Manage favorite links');
+  await openFavorites(page);
   await click(page, 'Add link');
   await save(page, 'Local', 'https://local.test');
   assert.match(await page.getByRole('alert').innerText(), /save/i);
@@ -181,7 +219,7 @@ test('a second tab cannot silently overwrite another edit', async t => {
   second.setDefaultTimeout(4000);
   await second.goto(url);
   for (const page of [first, second]) {
-    await click(page, 'Manage favorite links');
+    await openFavorites(page);
     await click(page, 'Edit News');
   }
   await save(first, 'Changed', original.url);

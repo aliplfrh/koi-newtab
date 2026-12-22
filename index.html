@@ -46,9 +46,24 @@
     #motion:hover, #motion:focus-visible { background: #272726; color: #eee }
     #tune { position: fixed; bottom: 14px; right: 62px; border-radius: 50%; background: transparent; color: #858580 }
     #tune:hover, #tune:focus-visible { background: #272726; color: #eee }
-    #manage-links { position: fixed; bottom: 14px; right: 110px; border-radius: 50%; color: #999992 }
-    #manage-links:hover, #manage-links:focus-visible { background: #272726; color: #eee }
-    #favorites [hidden] { display: none }
+    #settings [hidden] { display: none }
+    #settings .switcher { padding-bottom: 0 }
+    #settings [role=tablist] { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #171717 }
+    #settings [role=tab] { flex: 1; height: 34px; font: inherit; color: #bcb9b1; transition: none }
+    #settings [role=tab]:hover { color: #fff }
+    #settings [role=tab][aria-selected=true] { background: #363531; color: #fff9eb; box-shadow: 0 1px 3px #0004 }
+    #settings [role=tabpanel] { padding-top: 16px }
+    #favorite-title { margin: 0 0 14px; font-size: 18px }
+    #favorite-title:empty { display: none }
+    @media (max-height: 520px) {
+      #settings .sheet { padding-block: 12px }
+      #settings .switcher { padding-bottom: 0 }
+      #settings textarea { min-height: 70px; height: 80px }
+      #settings .sheet fieldset { margin-bottom: 10px }
+    }
+    @media (forced-colors: active) {
+      #settings [role=tab][aria-selected=true] { border-bottom: 2px solid Highlight }
+    }
     #favorites .actions { flex-wrap: wrap }
     #favorites .primary { background: #e8e4d9; color: #191919 }
     #favorites .primary:hover { background: #fffaf0 }
@@ -109,14 +124,23 @@
       <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/></svg>
     </template>
   </main>
-  <button id="manage-links" type="button" aria-label="Manage favorite links" title="Manage favorite links" aria-haspopup="dialog">
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.3.9-4.55 4.45 1.07 6.25L12 17.35 6.38 20.3l1.07-6.25L2.9 9.6l6.3-.9Z"/></svg>
+  <button id="motion" type="button" aria-label="Pause animation">
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12m6-12v12"/></svg>
   </button>
-  <dialog id="favorites" aria-labelledby="favorite-title">
-    <div class="sheet">
-      <h2 id="favorite-title">Favorite links</h2>
-      <p>Changes here only affect Koi. Your Helium bookmarks stay intact.</p>
+  <button id="tune" type="button" aria-label="Koi settings" title="Koi settings" aria-haspopup="dialog">
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+  </button>
+  <dialog id="settings" aria-label="Koi settings">
+    <div class="sheet switcher">
+      <div role="tablist" aria-label="Settings">
+        <button type="button" role="tab" id="greeting-tab" aria-controls="greeting" aria-selected="true">Greeting</button>
+        <button type="button" role="tab" id="favorites-tab" aria-controls="favorites" aria-selected="false" tabindex="-1">Favorite links</button>
+      </div>
+    </div>
+    <section id="favorites" class="sheet" role="tabpanel" aria-labelledby="favorites-tab" hidden>
+      <h2 id="favorite-title"></h2>
       <div id="favorite-home">
+        <p>Changes here only affect Koi. Your Helium bookmarks stay intact.</p>
         <div id="favorite-list"></div>
         <template id="favorite-row">
           <button type="button">
@@ -146,17 +170,8 @@
         </div>
       </div>
       <p id="favorite-error" role="alert"></p>
-    </div>
-  </dialog>
-  <button id="motion" type="button" aria-label="Pause animation">
-    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12m6-12v12"/></svg>
-  </button>
-  <button id="tune" type="button" aria-label="Greeting settings" aria-haspopup="dialog">
-    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
-  </button>
-  <dialog id="settings" aria-labelledby="settings-title">
-    <div class="sheet">
-      <h2 id="settings-title">Greeting</h2>
+    </section>
+    <section id="greeting" class="sheet" role="tabpanel" aria-labelledby="greeting-tab">
       <p>Pick what the pond says when you open a tab.</p>
       <fieldset>
         <legend>Message</legend>
@@ -171,7 +186,7 @@
         <button type="button" id="cancel">Cancel</button>
         <button type="button" id="save">Save</button>
       </div>
-    </div>
+    </section>
   </dialog>
 </body>
 </html>
