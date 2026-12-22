@@ -68,6 +68,22 @@
     .sheet .actions button:hover { background: #3a3a37 }
     .sheet .actions button#save { background: #e8e4d9; color: #191919 }
     .sheet .actions button#save:hover { background: #f6f2e7 }
+    #open-backups { margin-right: auto; padding-inline: 6px; background: transparent; color: #d8c9a8 }
+    #open-backups:hover { background: #353532 }
+    #backups [hidden] { display: none }
+    #backups .actions { flex-wrap: wrap; justify-content: flex-start }
+    #backups .primary { background: #e8e4d9; color: #191919 }
+    #backups .primary:hover { background: #fffaf0 }
+    #backups p { line-height: 1.5; overflow-wrap: anywhere }
+    #backups .summary { color: #eae6dd; background: #191919; padding: 12px; border-radius: 9px }
+    #backups [role=alert] { color: #ffb8a4 }
+    #backups [role=alert]:empty, #backups [role=status]:empty { display: none }
+    #backups .footer { border-top: 1px solid #ffffff17; padding-top: 14px; justify-content: flex-end }
+    #backups #use-helium { margin-right: auto; padding-inline: 6px; color: #d8c9a8; background: transparent }
+    @media (max-width: 370px) {
+      #settings .actions button { padding-inline: 10px }
+      #settings .actions { flex-wrap: wrap }
+    }
     @media (forced-colors: active) { #search input:focus { outline: auto } }
   </style>
   <script type="application/json" id="profile">{}</script>
@@ -90,7 +106,7 @@
   <button id="motion" type="button" aria-label="Pause animation">
     <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12m6-12v12"/></svg>
   </button>
-  <button id="tune" type="button" aria-label="Greeting settings" aria-haspopup="dialog">
+  <button id="tune" type="button" aria-label="Koi settings" title="Koi settings" aria-haspopup="dialog">
     <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
   </button>
   <dialog id="settings" aria-labelledby="settings-title">
@@ -107,8 +123,37 @@
         <textarea id="greeting-lines" rows="5" maxlength="4000" spellcheck="false"></textarea>
       </label>
       <div class="actions">
+        <button type="button" id="open-backups" aria-haspopup="dialog">Backups</button>
         <button type="button" id="cancel">Cancel</button>
         <button type="button" id="save">Save</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="backups" aria-labelledby="backup-title">
+    <div class="sheet">
+      <h2 id="backup-title">Koi backups</h2>
+      <div id="backup-actions">
+        <p>Move your name, links, saved greeting and animation preference to another PC. Search follows Helium on that PC.</p>
+        <p>Keep the JSON file private. Anyone with the file can read your links and messages.</p>
+        <div class="actions">
+          <button type="button" id="export-backup" class="primary">Export backup</button>
+          <button type="button" id="import-backup">Import backup</button>
+          <input type="file" hidden id="backup-file" accept=".json,application/json" aria-label="Koi backup file">
+        </div>
+      </div>
+      <div id="backup-preview" hidden>
+        <p id="backup-summary" class="summary"></p>
+        <p>This replaces your Koi settings and reloads the tab. Koi will use the saved name and links until you choose <strong>Use Helium profile</strong>. Your Helium profile stays unchanged.</p>
+        <div class="actions">
+          <button type="button" id="cancel-import">Cancel import</button>
+          <button type="button" id="restore-backup" class="primary">Restore backup</button>
+        </div>
+      </div>
+      <p id="backup-error" role="alert"></p>
+      <p id="backup-status" role="status"></p>
+      <div class="actions footer" id="backup-footer">
+        <button type="button" id="use-helium" hidden>Use Helium profile</button>
+        <button type="button" id="close-backups">Done</button>
       </div>
     </div>
   </dialog>

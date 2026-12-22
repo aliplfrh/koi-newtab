@@ -50,7 +50,20 @@ Yes. [Download the ZIP](https://github.com/aliplfrh/koi-newtab/archive/refs/head
 
 Koi reads Helium’s profile settings, bookmarks and icon cache. It saves your selected display name, shortcut titles, web addresses and icons locally. It doesn’t upload them or read your saved passwords. Searches go to the search provider set in Helium (Brave Search if none is set).
 
-Helium uses one custom page across profiles, including private windows. They all show the profile you picked.
+Helium uses one custom page across profiles, including private windows. Koi starts with the profile you picked. Restoring a backup changes the name and links in the browser profile where you restore it.
+</details>
+
+<details>
+<summary><b>How do I back up Koi or move it to another PC?</b></summary>
+
+1. Save any greeting changes first. Open the **sliders** in the bottom-right corner of a Koi tab and click **Backups → Export backup**.
+2. Save `koi-backup.json` or look in your browser downloads. Copy the file to your other PC and [set up Koi](#set-up-in-helium) there.
+3. In a Koi tab on that PC, open **sliders → Backups → Import backup** and select the file.
+4. Check the name, link count, greeting and animation preference. Click **Restore backup** to replace your Koi settings and reload the tab, or **Cancel import** to keep your current settings.
+
+The file contains your display name, visible links, greeting mode and messages, and pause preference. Keep it private: the file is plain text and links can contain personal information. Koi blocks common login parameters. If a link blocks export, replace it with the site’s public address. Only restore files you trust.
+
+Search and cached site icons come from the destination PC. Koi respects its reduced-motion setting. To follow that PC’s name and shortcuts again, choose **Backups → Use Helium profile**. Your greeting and animation choices stay in place.
 </details>
 
 <details>
